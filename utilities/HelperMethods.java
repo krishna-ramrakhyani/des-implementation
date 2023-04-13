@@ -1,13 +1,5 @@
+package utilities;
 public class HelperMethods {
-    public static void main(String[] args) {
-        String m = "01110";
-        StringBuffer s = new StringBuffer(m);
-        StringBuffer s1 = new StringBuffer("11110");
-        
-
-        System.out.println(leftPad(m, 8));
-
-    }
     public static String leftShift(String s,int noOfTimes)
     {
         for(int i=0;i<noOfTimes;i++){
@@ -116,4 +108,15 @@ public class HelperMethods {
                 temp.append((char)Integer.parseInt(s.substring(i,i+2),16));
         return temp;
     }
+    public static int[][] matrix16x4(int [] input){
+		int[][] ans = new int[4][16];
+		int temp =0;
+		for(int i = 0 ; i< 4; i++){
+			for(int j=0;j<16;j++){
+				ans[i][j] = input[temp];
+				temp++;
+			}
+		}
+		return ans;
+	}
 }
