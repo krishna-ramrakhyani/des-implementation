@@ -31,8 +31,9 @@ public class HelperMethods {
     public static String leftPad(String s,int noOfTimes)
     {
         StringBuffer temp = new StringBuffer(s);
-        for(int i=0;i<noOfTimes-s.length();i++)
+        for(int i=0;i<noOfTimes;i++){
             temp.insert(0,'0');
+        }
         return temp.toString();
     }
     public static StringBuffer hexToBinary(String temp)
@@ -97,8 +98,16 @@ public class HelperMethods {
     public static StringBuffer asciiToHex(StringBuffer s)
     {
         StringBuffer temp = new StringBuffer();
-        for(int i=0;i<s.length();i++)
-            temp.append(leftPad(Integer.toString((int)s.charAt(i),16),2));
+        for(int i=0;i<s.length();i++){
+            String temp1 = "";
+            if(Integer.toString((int)s.charAt(i),16).length() == 1){
+                temp1 = "0"+Integer.toString((int)s.charAt(i),16);
+            }else{
+                temp1 = Integer.toString((int)s.charAt(i),16);
+            }
+            temp.append(temp1);
+        }
+            
         return temp;
     }
     public static StringBuffer hexToAscii(StringBuffer s)

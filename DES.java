@@ -1,4 +1,11 @@
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import utilities.HelperMethods;
+
 public class DES implements Permutable{
+    private KeyGenerator key = new KeyGenerator();
+	private int len;
     private int IP[][] = {{58,50,42,34,26,18,10,2},
                         {60,52,44,36,28,20,12,4},
                         {62,54,46,38,30,22,14,6},
@@ -74,4 +81,135 @@ public class DES implements Permutable{
         }
         return permutedString;
     }
+
+    private String encode(String text)
+	{
+		StringBuffer M;
+		StringBuffer L,R,temp;
+        /**
+         * The first permutation of the 64 bit block of data and then dividing the permutated message into 2 parts i.e. left and rights
+         */
+		M = permute(HelperMethods.hexToBinary(text),IP);
+		L = new StringBuffer(M.substring(0,32));
+		R = new StringBuffer(M.substring(32));
+		temp = L;
+        /**
+         * According to the algorithm Ln = Rn-1 and Rn = Ln-1 exor f(Rn-1,Kn)
+         * for example i = 2 hai toh R mein mera R1 hoga toh Left will be R1 and then R = f(R, k[i])
+         *                                                                                  ^
+         *                                                                                  |
+         *                                                                          isme mera r1 stored
+         * then we will perform exor on the result of fFunction with the previous L i.e. stored in temp(L1)
+         * 
+         */
+		for(int i=0;i<16;i++)
+		{
+			L = R;
+			R = fFunction(R,key.K[i]);
+			R = HelperMethods.exOr(R,temp);
+			temp = L;
+		}
+		M = permute(R.append(L),IPInverse);
+		text = HelperMethods.binaryToHex(M);
+		
+		return (text.toString());
+	}
+    /**
+     * @param R - this argument is right part of our message
+     * @param K - key
+     * @return - final right part after calculation
+     * According to our algorithm to calculate R part first we are supposed to perform permutation with EBit table then exOr with appropriate key and the perform s box permutation and then perform permutation on the output which we got from the permutation of 8 s-boxes and thats it our right part is ready
+     */
+    private StringBuffer fFunction(StringBuffer R,StringBuffer K)
+	{
+		R = permute(R,eBit);
+		R = HelperMethods.exOr(R,K);
+		R = sBoxPermute(R);
+		R = permute(R,P);
+		return R;
+	}
+
+    private StringBuffer sBoxPermute(StringBuffer s)
+	{
+		StringBuffer temp = new StringBuffer();
+		for(int i=0,j=0;i<8;i++,j+=6){
+            int row = Integer.parseInt(HelperMethods.binaryToHex(new StringBuffer(HelperMethods.leftPad(s.charAt(j) + "" + s.charAt(j+5), 2))));
+            int col = Integer.parseInt(s.substring(j+1,j+5),2);
+            
+            temp.append(HelperMethods.decimalToBinary(sBox[i][row][col]));
+        }
+		return temp;
+	}
+
+    public String verifyAndEncryptMessage(String message)
+	{
+		StringBuffer text = new StringBuffer(message);
+		text = HelperMethods.asciiToHex(text);
+		len = text.length();
+        /**
+         * As according to the algo the length of hexadecimal digits should be multiple of 16
+         * If it is not multiple of 16 then rightpad the required no of bits by 0's
+         */
+		if(text.length()%16 != 0){
+            int validMultipleOf16 = 16*(int)Math.ceil((double)text.length()/16);
+            int noOfDigitsToBePadded = validMultipleOf16-text.length();
+            text = HelperMethods.rightPad(text, noOfDigitsToBePadded);
+        }
+		Matcher matcher = Pattern.compile(".{16}").matcher(text);
+        /**
+         * Now we are supposed to encode the 64 bit block of data thats why we are extracting 16 hexadecimal digits from the above stringbuffer(text)
+         */
+		while(matcher.find()){
+            text.replace(matcher.start(),matcher.end(),encode(text.substring(matcher.start(),matcher.end())));
+        }
+        return HelperMethods.hexToAscii(text).toString();
+	}
+
+    private String decode(String cipherText)
+	{
+		StringBuffer L,R,M,temp;
+		M = HelperMethods.hexToBinary(cipherText);
+		M = repermute(M,IPInverse);
+		L = new StringBuffer(M.substring(32));
+		R = new StringBuffer(M.substring(0,32));
+		temp = R;
+		for(int i=15;i>=0;i--)
+		{
+			R = L;
+			L = fFunction(L,key.K[i]);
+			L = HelperMethods.exOr(L,temp);
+			temp = R;
+		}
+		M = L.append(R);
+		M = repermute(M,IP);
+		cipherText = HelperMethods.binaryToHex(M);
+		
+		return (cipherText.toString());
+	}
+
+    private StringBuffer repermute(StringBuffer s,int matrix[][])
+	{
+		StringBuffer repermutedString = new StringBuffer();
+		for(int i=0;i<matrix.length*matrix[0].length;i++)
+			repermutedString.append(0);
+		for(int i=0,k=0;i<matrix.length;i++)
+		{
+			for(int j=0;j<matrix[0].length;j++,k++)
+				repermutedString.setCharAt(matrix[i][j]-1,s.charAt(k));
+		}
+		return repermutedString;
+	}
+
+    public String decrypt(String t)
+	{
+		StringBuffer text = new StringBuffer(t);
+		text = HelperMethods.asciiToHex(text);
+		Matcher get16 = Pattern.compile(".{16}").matcher(text);
+		while(get16.find())
+			text.replace(get16.start(),get16.end(),decode(text.substring(get16.start(),get16.end())));
+		text.setLength(len);
+		text = HelperMethods.hexToAscii(text);
+		
+		return text.toString();
+	}
 }

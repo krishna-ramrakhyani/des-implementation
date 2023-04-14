@@ -25,7 +25,6 @@ public class KeyGenerator implements Permutable{
 
     public KeyGenerator(){
         generateKey();
-        System.out.println(K[15]);
     }
 
     public KeyGenerator(String key){
